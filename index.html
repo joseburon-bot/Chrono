@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#06213a">
+<title>Azzura Regatta Light</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Azzura">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--navy:#06213a;--teal:#2dd4bf;--green:#22c55e;--orange:#f59e0b;--red:#ef4444;--text:#f2f8ff;--muted:#9bbad4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--navy);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;user-select:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;max-width:480px;margin:0 auto;padding:calc(6px + env(safe-area-inset-top,0px)) 8px calc(6px + env(safe-area-inset-bottom,0px))}
+header{display:flex;align-items:center;gap:6px;flex:none}
+.logo{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--teal),#0ea5e9);display:grid;place-items:center;font-size:12px}
+.titles{flex:1;line-height:1.1}
+.titles h1{margin:0;font-size:13px;font-weight:900}
+.titles span{font-size:8px;color:var(--teal);font-weight:800;letter-spacing:1px;text-transform:uppercase}
+#gpsPill{display:flex;align-items:center;gap:4px;background:#ffffff14;border:1px solid #ffffff26;border-radius:999px;padding:3px 7px;font-size:9px;font-weight:800}
+#gpsDot{width:6px;height:6px;border-radius:50%;background:var(--red)}
+#gpsPill.ok #gpsDot{background:var(--green)}
+#gpsPill.wait #gpsDot{background:var(--orange);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+#main{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:0}
+#timer{font-variant-numeric:tabular-nums;font-weight:900;font-size:min(22vw,96px);line-height:1;text-align:center;letter-spacing:-2px}
+#timer.warn{color:var(--orange)}
+#timer.go{color:var(--green)}
+#state{font-size:15px;font-weight:900;text-align:center;padding:7px 8px;border-radius:999px;background:#041829cc;border:2px solid #2a5580;white-space:nowrap}
+#state.early{color:var(--orange);border-color:var(--orange)}
+#state.good{color:var(--green);border-color:var(--green)}
+#state.late{color:#ff8a8a;border-color:var(--red)}
+#state.crossed{color:#fff;border-color:var(--red);background:#b91c1ccc}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cell{background:#0b2d4af0;border:1px solid #2a5580;border-radius:10px;padding:8px 4px;text-align:center}
+.cell b{display:block;font-size:20px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cell small{font-size:8px;color:var(--muted);text-transform:uppercase;font-weight:800;white-space:nowrap}
+#btns{flex:none;display:flex;gap:6px;margin-top:6px}
+button{flex:1;border:0;font-weight:900;font-family:inherit;cursor:pointer;color:#04202f;background:var(--teal);border-radius:10px;padding:11px 4px;font-size:12px}
+button:active{transform:scale(.96)}
+button.ghost{background:#ffffff14;color:var(--text);border:1px solid #ffffff2b}
+button.go{background:var(--green);color:#052712}
+button.red{background:var(--red);color:#fff}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:3000;background:#041829f2;border:1px solid var(--teal);padding:5px 10px;border-radius:999px;font-size:10px;font-weight:800;opacity:0;transition:opacity .25s;pointer-events:none;max-width:92vw;text-align:center}
+#toast.show{opacity:1}
+
+/* Version téléphone (compacte, tient sans chevauchement) */
+#app{max-width:560px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px calc(10px + env(safe-area-inset-bottom,0px))}
+.logo{width:26px;height:26px;font-size:14px}
+.titles h1{font-size:15px}
+.titles span{font-size:9px}
+#gpsPill{font-size:11px;padding:4px 9px}
+#main{flex:1 1 auto;min-height:0;overflow-y:auto;justify-content:safe center;gap:8px;padding:6px 0}
+#main>*{flex:none}
+#timer{font-size:min(22vw,92px);letter-spacing:-1px}
+#state{font-size:17px;padding:7px 8px}
+.grid{gap:8px}
+.grid .cell:nth-child(5){grid-column:1/3}
+.cell{padding:8px 4px;border-radius:12px}
+.cell b{font-size:26px}
+.cell small{font-size:10px}
+#btns,#btns2{flex:none;gap:8px;margin-top:8px}
+button{padding:14px 4px;font-size:15px;border-radius:12px}
+#toast{font-size:12px;bottom:30%}
+
+#btnHelp{flex:none;width:28px;height:28px;padding:0;border-radius:50%;font-size:14px;background:#ffffff14;color:var(--text);border:1px solid #ffffff2b;margin-left:6px}
+#help{position:fixed;inset:0;z-index:4000;background:var(--navy);color:var(--text);display:none;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
+#help.show{display:block}
+#help h2{margin:0 0 8px;font-size:17px;color:var(--teal)}
+#help h3{margin:12px 0 4px;font-size:12px;color:var(--teal);text-transform:uppercase;letter-spacing:1px}
+#help p,#help li{font-size:13px;line-height:1.4;margin:3px 0}
+#help ol,#help ul{padding-left:18px;margin:4px 0}
+#help .o{color:var(--orange)}#help .g{color:var(--green)}#help .r{color:#ff8a8a}
+#help button{width:100%;flex:none;margin-top:14px}
+#raceView{border:1px solid #2a5580;border-radius:12px;background:#041829;padding:5px 8px}#raceNote{font-size:11px;color:var(--muted);text-align:center;min-height:15px}#raceView svg{width:100%;height:100px;display:block}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">⛵</div>
+    <div class="titles"><h1>Azzura Regatta</h1><span>Light <i style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--muted)">by Azzura</i></span></div>
+    <div id="gpsPill"><div id="gpsDot"></div><span id="gpsState">GPS</span></div>
+  <button id="btnHelp" aria-label="Aide">?</button>
+  </header>
+  <div id="main">
+    <div id="timer">05:00</div>
+    <div id="state">PRÊT</div>
+<div id="raceView"><div id="raceNote">Vue de départ</div><svg viewBox="0 0 320 100" role="img" aria-label="Position du bateau par rapport à la ligne de départ"><g id="raceLine" visibility="hidden"><line x1="55" x2="265" y1="45" y2="45" stroke="#2dd4bf" stroke-width="3"/><circle cx="55" cy="45" r="4" fill="#2dd4bf"/><circle cx="265" cy="45" r="4" fill="#2dd4bf"/><g fill="#f2f8ff" font-size="11" text-anchor="middle"><text x="55" y="32">Comité</text><text x="265" y="32">Bouée</text></g></g><g id="raceBoat" visibility="hidden"><polygon points="0,-8 5,6 0,3 -5,6" fill="white" stroke="#06213a"/></g></svg></div>
+    <div class="grid">
+      <div class="cell"><b id="dist">—</b><small>dist. m</small></div>
+      <div class="cell"><b id="eta">—</b><small>temps ligne</small></div>
+      <div class="cell"><b id="margin">—</b><small>marge s</small></div>
+      <div class="cell"><b id="speed">0.0</b><small>nœuds</small></div>
+      <div class="cell"><b id="status">—</b><small>ligne</small></div>
+    </div>
+  </div>
+  <div id="btns">
+    <button id="btnCom" class="ghost">⚑ Comité</button>
+    <button id="btnPin" class="ghost">▲ Bouée</button>
+    <button id="btnClear" class="ghost">✕ Effacer</button>
+  </div>
+  <div id="btns2" style="display:flex;gap:6px;margin-top:6px;flex:none">
+    <button id="btnStart" class="go">▶ Départ</button>
+    <button id="btnGps" class="ghost">GPS</button>
+  </div>
+</div>
+<div id="help">
+<h2>Mode d’emploi</h2>
+<h3>Avant la régate</h3>
+<ol>
+<li>Appuie sur <b>GPS</b> et attends le point vert.</li>
+<li>Passe près du comité : <b>⚑ Comité</b>. Puis près de la bouée : <b>▲ Bouée</b>.</li>
+<li>Touche le <b>chrono</b> pour choisir 5, 4, 3 ou 1 min.</li>
+</ol>
+<h3>Au départ</h3>
+<ol>
+<li><b>▶ Départ</b> au signal d’avertissement.</li>
+<li>Touche le chrono pendant le décompte pour le recaler à la minute la plus proche.</li>
+<li>Bip à 1 min et 10 s, puis un bip par seconde de 5 à 1, bip long à 0 (avec vibration).</li>
+</ol>
+<h3>Lecture</h3>
+<ul>
+<li><b>Temps ligne</b> : temps pour atteindre la ligne à ta vitesse actuelle, à comparer au chrono.</li>
+<li><b>Marge</b> : temps restant au chrono moins le temps pour atteindre la ligne à ta vitesse. <b>+</b> = tu arrives en avance, <b>−</b> = en retard. Affichée seulement si le chrono tourne, la ligne est définie et la vitesse dépasse 0,6 nd.</li>
+<li>Seuils : <span class="o">au-delà de +10 s : trop tôt</span> · <span class="g">de +10 à −5 s : bon timing</span> · <span class="r">sous −5 s : tard</span>.</li>
+<li><span class="o">Orange, trop tôt</span> : ralentis.</li>
+<li><span class="g">Vert, bon timing</span>.</li>
+<li><span class="r">Rouge, tard</span> : accélère.</li>
+</ul>
+<h3>Ligne de départ</h3>
+<ul>
+<li>La ligne est mémorisée dans le téléphone et <b>reste après fermeture</b> de l’appli.</li>
+<li><b>✕ Effacer</b> supprime le comité et la bouée. À faire avant une nouvelle régate ou sur un autre plan d’eau.</li>
+<li>Pour la remplacer, il suffit de ré-enregistrer Comité et Bouée.</li>
+</ul>
+<h3>Case Ligne</h3>
+<ul>
+<li><b>—</b> : pas de GPS.</li>
+<li><b>LIGNE ? / BOUÉE ? / COM ?</b> : point manquant.</li>
+<li><b>AVANT</b> : ligne définie, pas franchie.</li>
+<li><b>PASSÉ</b> : ligne franchie après le départ.</li>
+</ul>
+<h3>À savoir</h3>
+<ul>
+<li>L’écran reste allumé tant que le GPS ou le chrono tourne, si ton appareil l’autorise. Sinon, règle la veille dans les paramètres.</li>
+<li>Un départ anticipé n’est pas signalé.</li>
+<li>Si l’écran s’éteint, le chrono reste juste mais les bips et le GPS peuvent être coupés : ne verrouille pas l’écran.</li>
+<li>Le <b>■ Stop</b> remet le chrono à zéro.</li>
+</ul>
+<button id="btnHelpClose">Fermer</button>
+</div>
+<div id="toast"></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const R = 6371000;
+let boat = null, committee = null, pin = null, watchId = null;
+let speedKnots = 0, timerRunning = false, startTime = 0, timerId = null;
+let lineCrossed = false, countdown = 300, preSide = 0;
+
+const rad = d => d * Math.PI / 180;
+const fmt = s => { s = Math.max(0, Math.round(s)); return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); };
+const hav = (a, b) => {
+  const x = Math.sin(rad(b.lat-a.lat)/2)**2 + Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(rad(b.lng-a.lng)/2)**2;
+  return 2*R*Math.asin(Math.sqrt(x));
+};
+function segDist(p, a, b) {
+  const mx = 111320*Math.cos(rad(p.lat)), my = 111320;
+  const P = {x:p.lng*mx,y:p.lat*my}, A = {x:a.lng*mx,y:a.lat*my}, B = {x:b.lng*mx,y:b.lat*my};
+  const dx = B.x-A.x, dy = B.y-A.y, l2 = dx*dx+dy*dy;
+  let t = l2 ? ((P.x-A.x)*dx+(P.y-A.y)*dy)/l2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(P.x-(A.x+t*dx), P.y-(A.y+t*dy));
+}
+function side(p, a, b) {
+  const mx = 111320*Math.cos(rad(p.lat)), my = 111320;
+  const v = (b.lng-a.lng)*mx*((p.lat-a.lat)*my) - (b.lat-a.lat)*my*((p.lng-a.lng)*mx);
+  return v >= 0 ? 1 : -1;
+}
+function toast(m) {
+  const t = $('toast'); t.textContent = m; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2000);
+}
+function setState(txt, cls) { const s = $('state'); s.textContent = txt; s.className = cls || ''; }
+function save() { try { localStorage.setItem('azura_line', JSON.stringify({committee, pin})); } catch(e){} }
+function load() { try { const d = JSON.parse(localStorage.getItem('azura_line')||'null'); if (d) { committee = d.committee; pin = d.pin; } } catch(e){} }
+
+let raceHeading = null;
+function drawRace(){
+ const l=$('raceLine'), b=$('raceBoat'), n=$('raceNote');
+ l.setAttribute('visibility','hidden'); b.setAttribute('visibility','hidden');
+ if(!committee || !pin){n.textContent='Enregistre le comité et la bouée';return;}
+ const mx=111320*Math.cos(rad(committee.lat));
+ const xy=p=>[(p.lng-committee.lng)*mx,(p.lat-committee.lat)*111320];
+ const [dx,dy]=xy(pin), len=Math.hypot(dx,dy);
+ if(len<1){n.textContent='Comité et bouée trop proches';return;}
+ l.setAttribute('visibility','visible');
+ if(!boat){n.textContent='En attente de la position GPS';return;}
+ const [e,no]=xy(boat), u=dx/len,v=dy/len,k=210/len;
+ const x=55+k*(e*u+no*v),y=45-k*(-e*v+no*u);
+ const outside=x<10||x>310||y<10||y>90;
+ let angle=0;
+ if(Number.isFinite(raceHeading)){
+  const h=rad(raceHeading), a=Math.sin(h), c=Math.cos(h);
+  angle=Math.atan2(a*u+c*v,-a*v+c*u)*180/Math.PI;
+ }
+ b.setAttribute('transform',`translate(${Math.max(10,Math.min(310,x))},${Math.max(10,Math.min(90,y))}) rotate(${angle})`);
+ b.setAttribute('visibility','visible');
+ b.querySelector('polygon').setAttribute('points',Number.isFinite(raceHeading)?'0,-8 5,6 0,3 -5,6':'0,-5 5,0 0,5 -5,0');
+ n.textContent=outside?'Bateau hors cadre · repère au bord':'Position GPS du bateau';
+}
+
+function update() {
+  drawRace();
+  $('speed').textContent = speedKnots.toFixed(1);
+  if (!boat) {
+    $('dist').textContent = '—'; $('margin').textContent = '—'; $('eta').textContent = '—'; $('status').textContent = '—';
+    if (!timerRunning) setState(watchId === null ? 'PRÊT' : 'GPS…');
+    return;
+  }
+  if (!committee || !pin) {
+    $('dist').textContent = '—'; $('margin').textContent = '—'; $('eta').textContent = '—';
+    $('status').textContent = committee ? 'BOUÉE ?' : pin ? 'COM ?' : 'LIGNE ?';
+    return;
+  }
+  const d = segDist(boat, committee, pin);
+  const sd = side(boat, committee, pin);
+  $('dist').textContent = Math.round(d);
+  const vms = speedKnots * 0.5144;
+  { const eta = vms >= 0.3 ? d / vms : null; $('eta').textContent = (eta !== null && eta < 5999) ? fmt(eta) : '—'; }
+  const left = timerRunning ? countdown - (Date.now()-startTime)/1000 : countdown;
+  if (timerRunning && left <= 0) {
+    $('margin').textContent = '—'; $('eta').textContent = '—';
+    if (!preSide) preSide = sd;
+    if (sd !== preSide) lineCrossed = true;
+    $('status').textContent = lineCrossed ? 'PASSÉ' : 'AVANT';
+    setState(lineCrossed ? 'LIGNE FRANCHIE' : 'DÉPART', lineCrossed ? 'crossed' : 'good');
+    return;
+  }
+  preSide = sd;
+  $('status').textContent = 'AVANT';
+  if (!timerRunning) return;
+  if (vms < 0.3) { $('margin').textContent = '—'; $('eta').textContent = '—'; setState('VITESSE ?', ''); return; }
+  const margin = left - d / vms;
+  $('margin').textContent = (margin > 0 ? '+' : '') + Math.round(margin);
+  if (margin > 10) setState('TROP TÔT +' + Math.round(margin) + 's', 'early');
+  else if (margin >= -5) setState('BON TIMING', 'good');
+  else setState('TARD ' + Math.round(margin) + 's', 'late');
+}
+
+const T = [60,10,5,4,3,2,1,0];
+let actx = null, fired = {};
+function beep(ms) {
+  try {
+    if (!actx) return;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.value = ms > 500 ? 880 : 1000;
+    g.gain.setValueAtTime(0.0001, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.9, actx.currentTime + 0.02);
+    g.gain.setValueAtTime(0.9, actx.currentTime + ms/1000 - 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + ms/1000);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + ms/1000 + 0.02);
+  } catch(e){}
+}
+function signal(ms) { beep(ms); try { navigator.vibrate && navigator.vibrate(ms); } catch(e){} }
+function tick() {
+  const left = countdown - (Date.now()-startTime)/1000;
+  const tm = $('timer');
+  for (const k of T) { if (left <= k && !fired[k]) { fired[k] = true; signal(k === 0 ? 1200 : 150); } }
+  if (left > 0) {
+    tm.textContent = fmt(Math.ceil(left));
+    tm.className = left <= 60 ? 'warn' : '';
+  } else {
+    tm.textContent = '+' + fmt(-left);
+    tm.className = 'go';
+  }
+  update();
+}
+function startTimer() {
+  timerRunning = true; startTime = Date.now(); lineCrossed = false; preSide = 0;
+  keepAwake().then(ok => { if (!ok) toast('Veille non bloquée : règle-la dans les paramètres'); });
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch(e){}
+  fired = {}; T.forEach(k => fired[k] = countdown <= k);
+  $('btnStart').textContent = '■ Stop'; $('btnStart').className = 'red';
+  timerId = setInterval(tick, 250); tick();
+}
+function stopTimer() {
+  timerRunning = false; clearInterval(timerId); releaseAwake();
+  $('btnStart').textContent = '▶ Départ'; $('btnStart').className = 'go';
+  $('timer').textContent = fmt(countdown); $('timer').className = '';
+  setState('PRÊT'); update();
+}
+let wl = null;
+async function keepAwake() {
+  try {
+    if (!('wakeLock' in navigator)) return false;
+    if (wl) return true;
+    wl = await navigator.wakeLock.request('screen');
+    wl.addEventListener('release', () => { wl = null; });
+    return true;
+  } catch(e) { return false; }
+}
+function releaseAwake() {
+  if (wl && watchId === null && !timerRunning) { try { wl.release(); } catch(e){} wl = null; }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && (watchId !== null || timerRunning)) keepAwake();
+});
+function gpsStart() {
+  keepAwake().then(ok => { if (!ok) toast('Veille non bloquée : règle-la dans les paramètres'); });
+  if (!navigator.geolocation) { toast('GPS indisponible'); return; }
+  $('gpsPill').className = 'wait'; $('gpsState').textContent = 'GPS…';
+  watchId = navigator.geolocation.watchPosition(p => {
+    boat = {lat: p.coords.latitude, lng: p.coords.longitude};
+    raceHeading = p.coords.heading;
+    speedKnots = p.coords.speed != null ? p.coords.speed * 1.94384 : 0;
+    $('gpsPill').className = 'ok'; $('gpsState').textContent = '±' + Math.round(p.coords.accuracy) + 'm';
+    $('btnGps').textContent = 'GPS ✓';
+    update();
+  }, e => {
+    $('gpsPill').className = ''; $('gpsState').textContent = 'ERR'; toast('GPS : ' + e.message);
+  }, {enableHighAccuracy:true, maximumAge:1000, timeout:15000});
+}
+function gpsStop() {
+  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+  watchId = null; releaseAwake(); boat = null; $('gpsPill').className = ''; $('gpsState').textContent = 'GPS'; $('btnGps').textContent = 'GPS'; update();
+}
+$('btnGps').onclick = () => watchId === null ? gpsStart() : gpsStop();
+$('btnStart').onclick = () => timerRunning ? stopTimer() : startTimer();
+$('timer').onclick = () => {
+  if (!timerRunning) { countdown = countdown === 300 ? 240 : countdown === 240 ? 180 : countdown === 180 ? 60 : 300; $('timer').textContent = fmt(countdown); }
+  else { const left = countdown - (Date.now()-startTime)/1000; if (left > 0) { const t = Math.round(left/60)*60; startTime = Date.now() - (countdown - t)*1000; fired = {}; T.forEach(k => fired[k] = t < k); tick(); toast('Sync à ' + fmt(t)); } }
+};
+$('btnCom').onclick = () => { if (!boat) return toast('Active le GPS d’abord'); committee = {...boat}; save(); toast('Comité enregistré'); update(); };
+$('btnPin').onclick = () => { if (!boat) return toast('Active le GPS d’abord'); pin = {...boat}; save(); toast('Bouée enregistrée'); update(); };
+$('btnClear').onclick = () => { if (!committee && !pin) return toast('Aucune ligne à effacer'); if (!confirm('Effacer la ligne (comité et bouée) ?')) return; committee = null; pin = null; lineCrossed = false; preSide = 0; try { localStorage.removeItem('azura_line'); } catch(e){} toast('Ligne effacée'); update(); };
+$('btnHelp').onclick = () => $('help').classList.add('show');
+$('btnHelpClose').onclick = () => $('help').classList.remove('show');
+if('serviceWorker' in navigator && location.protocol!=='file:'){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+load(); $('timer').textContent = fmt(countdown); update();
+</script>
+</body>
+</html>
